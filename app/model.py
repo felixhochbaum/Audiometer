@@ -11,17 +11,26 @@ from .audiogram import create_audiogram
 
 
 class Procedure:
-
-    def __init__(self, startlevel:float, signal_length:float, headphone_name:str="Sennheiser_HDA200", calibrate:bool=True):
-        """Creates the parent class for the familiarization, the main procedure, and the screening.
+    def __init__(
+        self,
+        startlevel: float,
+        signal_length: float,
+        headphone_name: str = "Sennheiser_HDA200",
+        calibrate: bool = True,
+        audio_player: AudioPlayer | None = None,
+    ):
+        """
+        Creates the parent class for the familiarization, the main procedure, and the screening.
 
         Args:
             startlevel (float): starting level of procedure in dB HL
             signal_length (float): length of played signals in seconds
-            headphone_name (str, optional): Name of headphone model being used. Defaults to Sennheiser_HDA200.
+            headphone_name (str, optional): Name of headphone model being used.
+                Defaults to Sennheiser_HDA200.
             calibrate (bool, optional): Use calibration file. Defaults to True.
+            audio_player (AudioPlayer, optional): Shared app-wide AudioPlayer.
         """
-        self.ap = AudioPlayer()
+        self.ap = audio_player if audio_player is not None else AudioPlayer()
         self.startlevel = startlevel
         self.level = startlevel
         self.signal_length = signal_length
@@ -351,19 +360,23 @@ class Procedure:
 
 
 class Familiarization(Procedure):
-
-    def __init__(self, startlevel:int=40, signal_length:int=1, headphone_name:str="Sennheiser_HDA200",calibrate:bool=True, id:str="", **additional_data):
-        """Creates the Familiarization process.
-
-        Args:
-            startlevel (int, optional): starting level of procedure in dB HL. Defaults to 40.
-            signal_length (int, optional): length of played signals in seconds. Defaults to 1.
-            headphone_name (str, optional): Name of headphone model being used. Defaults to Sennheiser_HDA200.
-            calibrate (bool, optional): Use calibration file. Defaults to True.
-            id (str, optional): id to be stored, that will later be used for naming exported CSV file
-            **additional_data: additional key/value pairs to be stored in CSV file after procedure is done
-        """
-        super().__init__(startlevel, signal_length, headphone_name=headphone_name, calibrate=calibrate)      
+    def __init__(
+        self,
+        startlevel: int = 40,
+        signal_length: int = 1,
+        headphone_name: str = "Sennheiser_HDA200",
+        calibrate: bool = True,
+        id: str = "",
+        audio_player: AudioPlayer | None = None,
+        **additional_data,
+    ):
+        super().__init__(
+            startlevel,
+            signal_length,
+            headphone_name=headphone_name,
+            calibrate=calibrate,
+            audio_player=audio_player,
+        )
         self.fails = 0 # number of times familiarization failed
         self.tempfile = self.create_temp_csv(id=id, **additional_data) # create a temporary file to store level at frequencies
 
@@ -434,17 +447,22 @@ class Familiarization(Procedure):
             
             
 class StandardProcedure(Procedure):
-
-    def __init__(self, temp_filename:str, signal_length:int=1, headphone_name:float="Sennheiser_HDA200", calibrate:bool=True):
-        """Standard audiometer process (rising level).
-
-        Args:
-            temp_filename (str): name of temporary CSV file where starting level is stored and future values will be stored
-            signal_length (int, optional): length of played signal in seconds. Defaults to 1.
-            headphone_name (str, optional): Name of headphone model being used. Defaults to Sennheiser_HDA200.
-            calibrate (bool, optional): Use calibration file. Defaults to True.
-        """
-        startlevel = int(self.get_value_from_csv('1000', temp_filename)) - 10 # 10 dB under level from familiarization
+    def __init__(
+        self,
+        temp_filename: str,
+        signal_length: int = 1,
+        headphone_name: str = "Sennheiser_HDA200",
+        calibrate: bool = True,
+        audio_player: AudioPlayer | None = None,
+    ):
+        startlevel = int(self.get_value_from_csv('1000', temp_filename)) - 10
+        super().__init__(
+            startlevel,
+            signal_length,
+            headphone_name=headphone_name,
+            calibrate=calibrate,
+            audio_player=audio_player,
+        )
         super().__init__(startlevel, signal_length, headphone_name=headphone_name, calibrate=calibrate)
         self.temp_filename = temp_filename
         self.freq_order = [1000, 2000, 4000, 8000, 500, 250, 125] # order in which frequencies are tested
@@ -601,17 +619,21 @@ class StandardProcedure(Procedure):
 
 
 class ScreeningProcedure(Procedure):
-
-    def __init__(self, temp_filename:str, signal_length:int=1, headphone_name:str="Sennheiser_HDA200", calibrate:bool=True):
-        """Short screening process to check if subject can hear specific frequencies at certain levels.
-
-        Args:
-            temp_filename (str): name of temporary CSV file where starting level is stored and future values will be stored.
-            signal_length (int, optional): length of played signals in seconds. Defaults to 1.
-            headphone_name (str, optional): Name of headphone model being used. Defaults to Sennheiser_HDA200.
-            calibrate (bool, optional): Use calibration file. Defaults to True.
-        """
-        super().__init__(startlevel=0, signal_length=signal_length, headphone_name=headphone_name, calibrate=calibrate)
+    def __init__(
+        self,
+        temp_filename: str,
+        signal_length: int = 1,
+        headphone_name: str = "Sennheiser_HDA200",
+        calibrate: bool = True,
+        audio_player: AudioPlayer | None = None,
+    ):
+        super().__init__(
+            startlevel=0,
+            signal_length=signal_length,
+            headphone_name=headphone_name,
+            calibrate=calibrate,
+            audio_player=audio_player,
+        )
         self.temp_filename = temp_filename
         self.freq_order = [1000, 2000, 4000, 8000, 500, 250, 125]
         self.freq_levels = {125: 20, 250: 20, 500: 20, 1000: 20, 2000: 20, 4000: 20, 8000: 20}
@@ -691,17 +713,21 @@ class ScreeningProcedure(Procedure):
 
 
 class Calibration(Procedure):
-
-    def __init__(self, startlevel:int=60, signal_length:int=10, headphone_name:str="Sennheiser_HDA200", **additional_data):
-        """Process for calibrating system.
-
-        Args:
-            startlevel (int, optional): starting level of procedure in dB HL. Defaults to 60.
-            signal_length (int, optional): length of played signals in seconds. Defaults to 10.
-            headphone_name (str, optional): Name of headphone model being used. Defaults to Sennheiser_HDA200.
-            **additional_data: additional key/value pairs to be stored in CSV file after procedure is done
-        """
-        super().__init__(startlevel, signal_length, headphone_name=headphone_name, calibrate=False)      
+    def __init__(
+        self,
+        startlevel: int = 60,
+        signal_length: int = 10,
+        headphone_name: str = "Sennheiser_HDA200",
+        audio_player: AudioPlayer | None = None,
+        **additional_data,
+    ):
+        super().__init__(
+            startlevel,
+            signal_length,
+            headphone_name=headphone_name,
+            calibrate=False,
+            audio_player=audio_player,
+        )    
         self.tempfile = self.create_temp_csv(id="", **additional_data) # create a temporary file to store level at frequencies
         self.generator = self.get_next_freq()
         self.dbspl = self.level + self.retspl[self.frequency]
